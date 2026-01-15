@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Branches</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <header>
+        <h1>Pharmacy Management System</h1>
+    </header>
+    <nav>
+        <ul>
+            <li><a href="index.html">Home</a></li>
+            <li><a href="companies.html">Companies</a></li>
+            <li><a href="pharmacies.html">Pharmacies</a></li>
+            <li><a href="branches.html">Branches</a></li>
+            <li><a href="drugs.html">Drugs</a></li>
+            <li><a href="users.html">Users</a></li>
+            <li><a href="inventory.html">Inventory</a></li>
+            <li><a href="shifts.html">Shifts</a></li>
+            <li><a href="staff.html">Staff</a></li>
+            <li><a href="works_in.html">Works In</a></li>
+            <li><a href="sales.html">Sales</a></li>
+        </ul>
+    </nav>
+    <main>
+        <h2>Manage Branches</h2>
+        <div id="message"></div>
+        <form id="branchForm">
+            <h3>Add/Edit Branch</h3>
+            <input type="hidden" id="branchId">
+            <div>
+                <label for="location">Location:</label>
+                <input type="text" id="location" required>
+            </div>
+            <div>
+                <label for="pharmacyId">Pharmacy ID:</label>
+                <input type="number" id="pharmacyId" required>
+            </div>
+            <button type="submit">Save Branch</button>
+            <button type="button" onclick="resetForm()">Cancel</button>
+        </form>
+        <h3>Branches List</h3>
+        <div id="branchesTable"></div>
+    </main>
+    <script src="script.js"></script>
+    <script>
+        let branches = [];
+
+        async function loadBranches() {
+            try {
+                branches = await fetchData('/api/branches');
+                displayBranches();
+            } catch (error) {
+                displayMessage('Error loading branches', 'error');
+            }
+        }
+
+        function displayBranches() {
+            const table = createTable(
+                ['Branch ID', 'Location', 'Pharmacy ID'],
+                branches,
+                [
+                    { label: 'Edit', handler: editBranch },
+                    { label: 'Delete', handler: deleteBranch, class: 'delete' }
+                ]
+            );
+            document.getElementById('branchesTable').innerHTML = '';
+            document.getElementById('branchesTable').appendChild(table);
+        }
+
+        async function saveBranch(event) {
+            event.preventDefault();
+            const branchData = {
+                location: document.getElementById('location').value,
+                pharmacy_id: document.getElementById('pharmacyId').value
+            };
+            const branchId = document.getElementById('branchId').value;
+
+            try {
+                if (branchId) {
+                    await putData(`/api/branches/${branchId}`, branchData);
+                    displayMessage('Branch updated successfully');
+                } else {
+                    await postData('/api/branches', branchData);
+                    displayMessage('Branch added successfully');
+                }
+                resetForm();
+                loadBranches();
+            } catch (error) {
+                displayMessage('Error saving branch', 'error');
+            }
+        }
+
+        function editBranch(branch) {
+            document.getElementById('branchId').value = branch.branch_id;
+            document.getElementById('location').value = branch.location;
+            document.getElementById('pharmacyId').value = branch.pharmacy_id;
+        }
+
+        async function deleteBranch(branch) {
+            if (confirm(`Are you sure you want to delete ${branch.location}?`)) {
+                try {
+                    await deleteData(`/api/branches/${branch.branch_id}`);
+                    displayMessage('Branch deleted successfully');
+                    loadBranches();
+                } catch (error) {
+                    displayMessage('Error deleting branch', 'error');
+                }
+            }
+        }
+
+        function resetForm() {
+            document.getElementById('branchForm').reset();
+            document.getElementById('branchId').value = '';
+        }
+
+        document.getElementById('branchForm').addEventListener('submit', saveBranch);
+        loadBranches();
+    </script>
+</body>
+</html>

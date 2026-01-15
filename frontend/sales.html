@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Sales</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <header>
+        <h1>Pharmacy Management System</h1>
+    </header>
+    <nav>
+        <ul>
+            <li><a href="index.html">Home</a></li>
+            <li><a href="companies.html">Companies</a></li>
+            <li><a href="pharmacies.html">Pharmacies</a></li>
+            <li><a href="branches.html">Branches</a></li>
+            <li><a href="drugs.html">Drugs</a></li>
+            <li><a href="users.html">Users</a></li>
+            <li><a href="inventory.html">Inventory</a></li>
+            <li><a href="shifts.html">Shifts</a></li>
+            <li><a href="staff.html">Staff</a></li>
+            <li><a href="works_in.html">Works In</a></li>
+            <li><a href="sales.html">Sales</a></li>
+        </ul>
+    </nav>
+    <main>
+        <h2>Manage Sales</h2>
+        <div id="message"></div>
+        <form id="saleForm">
+            <h3>Add/Edit Sale</h3>
+            <input type="hidden" id="saleId">
+            <div>
+                <label for="saleDate">Sale Date:</label>
+                <input type="date" id="saleDate" required>
+            </div>
+            <div>
+                <label for="saleQuantity">Quantity:</label>
+                <input type="number" id="saleQuantity" required>
+            </div>
+            <div>
+                <label for="saleBranchId">Branch ID:</label>
+                <input type="number" id="saleBranchId" required>
+            </div>
+            <div>
+                <label for="saleUserId">User ID:</label>
+                <input type="number" id="saleUserId" required>
+            </div>
+            <div>
+                <label for="saleDrugId">Drug ID:</label>
+                <input type="number" id="saleDrugId" required>
+            </div>
+            <button type="submit">Save Sale</button>
+            <button type="button" onclick="resetForm()">Cancel</button>
+        </form>
+        <h3>Sales List</h3>
+        <div id="salesTable"></div>
+    </main>
+    <script src="script.js"></script>
+    <script>
+        let sales = [];
+
+        async function loadSales() {
+            try {
+                sales = await fetchData('/api/sales');
+                displaySales();
+            } catch (error) {
+                displayMessage('Error loading sales', 'error');
+            }
+        }
+
+        function displaySales() {
+            const table = createTable(
+                ['Sale ID', 'Sale Date', 'Quantity', 'Branch ID', 'User ID', 'Drug ID'],
+                sales,
+                [
+                    { label: 'Edit', handler: editSale },
+                    { label: 'Delete', handler: deleteSale, class: 'delete' }
+                ]
+            );
+            document.getElementById('salesTable').innerHTML = '';
+            document.getElementById('salesTable').appendChild(table);
+        }
+
+        async function saveSale(event) {
+            event.preventDefault();
+            const saleData = {
+                sale_date: document.getElementById('saleDate').value,
+                quantity: document.getElementById('saleQuantity').value,
+                branch_id: document.getElementById('saleBranchId').value,
+                user_id: document.getElementById('saleUserId').value,
+                drug_id: document.getElementById('saleDrugId').value
+            };
+            const saleId = document.getElementById('saleId').value;
+
+            try {
+                if (saleId) {
+                    await putData(`/api/sales/${saleId}`, saleData);
+                    displayMessage('Sale updated successfully');
+                } else {
+                    await postData('/api/sales', saleData);
+                    displayMessage('Sale added successfully');
+                }
+                resetForm();
+                loadSales();
+            } catch (error) {
+                displayMessage('Error saving sale', 'error');
+            }
+        }
+
+        function editSale(sale) {
+            document.getElementById('saleId').value = sale.sale_id;
+            document.getElementById('saleDate').value = sale.sale_date;
+            document.getElementById('saleQuantity').value = sale.quantity;
+            document.getElementById('saleBranchId').value = sale.branch_id;
+            document.getElementById('saleUserId').value = sale.user_id;
+            document.getElementById('saleDrugId').value = sale.drug_id;
+        }
+
+        async function deleteSale(sale) {
+            if (confirm(`Are you sure you want to delete this sale?`)) {
+                try {
+                    await deleteData(`/api/sales/${sale.sale_id}`);
+                    displayMessage('Sale deleted successfully');
+                    loadSales();
+                } catch (error) {
+                    displayMessage('Error deleting sale', 'error');
+                }
+            }
+        }
+
+        function resetForm() {
+            document.getElementById('saleForm').reset();
+            document.getElementById('saleId').value = '';
+        }
+
+        document.getElementById('saleForm').addEventListener('submit', saveSale);
+        loadSales();
+    </script>
+</body>
+</html>

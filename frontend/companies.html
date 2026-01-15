@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Companies</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <header>
+        <h1>Pharmacy Management System</h1>
+    </header>
+    <nav>
+        <ul>
+            <li><a href="index.html">Home</a></li>
+            <li><a href="companies.html">Companies</a></li>
+            <li><a href="pharmacies.html">Pharmacies</a></li>
+            <li><a href="branches.html">Branches</a></li>
+            <li><a href="drugs.html">Drugs</a></li>
+            <li><a href="users.html">Users</a></li>
+            <li><a href="inventory.html">Inventory</a></li>
+            <li><a href="shifts.html">Shifts</a></li>
+            <li><a href="staff.html">Staff</a></li>
+            <li><a href="works_in.html">Works In</a></li>
+            <li><a href="sales.html">Sales</a></li>
+        </ul>
+    </nav>
+    <main>
+        <h2>Manage Companies</h2>
+        <div id="message"></div>
+        <form id="companyForm">
+            <h3>Add/Edit Company</h3>
+            <input type="hidden" id="companyId">
+            <div>
+                <label for="companyName">Company Name:</label>
+                <input type="text" id="companyName" required>
+            </div>
+            <div>
+                <label for="address">Address:</label>
+                <input type="text" id="address">
+            </div>
+            <div>
+                <label for="contactNo">Contact No:</label>
+                <input type="text" id="contactNo">
+            </div>
+            <button type="submit">Save Company</button>
+            <button type="button" onclick="resetForm()">Cancel</button>
+        </form>
+        <h3>Companies List</h3>
+        <div id="companiesTable"></div>
+    </main>
+    <script src="script.js"></script>
+    <script>
+        let companies = [];
+
+        async function loadCompanies() {
+            try {
+                companies = await fetchData('/api/companies');
+                displayCompanies();
+            } catch (error) {
+                displayMessage('Error loading companies', 'error');
+            }
+        }
+
+        function displayCompanies() {
+            const table = createTable(
+                ['Company ID', 'Company Name', 'Address', 'Contact No'],
+                companies,
+                [
+                    { label: 'Edit', handler: editCompany },
+                    { label: 'Delete', handler: deleteCompany, class: 'delete' }
+                ]
+            );
+            document.getElementById('companiesTable').innerHTML = '';
+            document.getElementById('companiesTable').appendChild(table);
+        }
+
+        async function saveCompany(event) {
+            event.preventDefault();
+            const companyData = {
+                company_name: document.getElementById('companyName').value,
+                address: document.getElementById('address').value,
+                contact_no: document.getElementById('contactNo').value
+            };
+            const companyId = document.getElementById('companyId').value;
+
+            try {
+                if (companyId) {
+                    await putData(`/api/companies/${companyId}`, companyData);
+                    displayMessage('Company updated successfully');
+                } else {
+                    await postData('/api/companies', companyData);
+                    displayMessage('Company added successfully');
+                }
+                resetForm();
+                loadCompanies();
+            } catch (error) {
+                displayMessage('Error saving company', 'error');
+            }
+        }
+
+        function editCompany(company) {
+            document.getElementById('companyId').value = company.company_id;
+            document.getElementById('companyName').value = company.company_name;
+            document.getElementById('address').value = company.address;
+            document.getElementById('contactNo').value = company.contact_no;
+        }
+
+        async function deleteCompany(company) {
+            if (confirm(`Are you sure you want to delete ${company.company_name}?`)) {
+                try {
+                    await deleteData(`/api/companies/${company.company_id}`);
+                    displayMessage('Company deleted successfully');
+                    loadCompanies();
+                } catch (error) {
+                    displayMessage('Error deleting company', 'error');
+                }
+            }
+        }
+
+        function resetForm() {
+            document.getElementById('companyForm').reset();
+            document.getElementById('companyId').value = '';
+        }
+
+        document.getElementById('companyForm').addEventListener('submit', saveCompany);
+        loadCompanies();
+    </script>
+</body>
+</html>

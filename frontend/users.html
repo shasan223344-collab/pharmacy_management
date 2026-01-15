@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Users</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <header>
+        <h1>Pharmacy Management System</h1>
+    </header>
+    <nav>
+        <ul>
+            <li><a href="index.html">Home</a></li>
+            <li><a href="companies.html">Companies</a></li>
+            <li><a href="pharmacies.html">Pharmacies</a></li>
+            <li><a href="branches.html">Branches</a></li>
+            <li><a href="drugs.html">Drugs</a></li>
+            <li><a href="users.html">Users</a></li>
+            <li><a href="inventory.html">Inventory</a></li>
+            <li><a href="shifts.html">Shifts</a></li>
+            <li><a href="staff.html">Staff</a></li>
+            <li><a href="works_in.html">Works In</a></li>
+            <li><a href="sales.html">Sales</a></li>
+        </ul>
+    </nav>
+    <main>
+        <h2>Manage Users</h2>
+        <div id="message"></div>
+        <form id="userForm">
+            <h3>Add/Edit User</h3>
+            <input type="hidden" id="userId">
+            <div>
+                <label for="userName">Name:</label>
+                <input type="text" id="userName" required>
+            </div>
+            <div>
+                <label for="phone">Phone:</label>
+                <input type="text" id="phone">
+            </div>
+            <div>
+                <label for="userAddress">Address:</label>
+                <input type="text" id="userAddress">
+            </div>
+            <button type="submit">Save User</button>
+            <button type="button" onclick="resetForm()">Cancel</button>
+        </form>
+        <h3>Users List</h3>
+        <div id="usersTable"></div>
+    </main>
+    <script src="script.js"></script>
+    <script>
+        let users = [];
+
+        async function loadUsers() {
+            try {
+                users = await fetchData('/api/users');
+                displayUsers();
+            } catch (error) {
+                displayMessage('Error loading users', 'error');
+            }
+        }
+
+        function displayUsers() {
+            const table = createTable(
+                ['User ID', 'Name', 'Phone', 'Address'],
+                users,
+                [
+                    { label: 'Edit', handler: editUser },
+                    { label: 'Delete', handler: deleteUser, class: 'delete' }
+                ]
+            );
+            document.getElementById('usersTable').innerHTML = '';
+            document.getElementById('usersTable').appendChild(table);
+        }
+
+        async function saveUser(event) {
+            event.preventDefault();
+            const userData = {
+                name: document.getElementById('userName').value,
+                phone: document.getElementById('phone').value,
+                address: document.getElementById('userAddress').value
+            };
+            const userId = document.getElementById('userId').value;
+
+            try {
+                if (userId) {
+                    await putData(`/api/users/${userId}`, userData);
+                    displayMessage('User updated successfully');
+                } else {
+                    await postData('/api/users', userData);
+                    displayMessage('User added successfully');
+                }
+                resetForm();
+                loadUsers();
+            } catch (error) {
+                displayMessage('Error saving user', 'error');
+            }
+        }
+
+        function editUser(user) {
+            document.getElementById('userId').value = user.user_id;
+            document.getElementById('userName').value = user.name;
+            document.getElementById('phone').value = user.phone;
+            document.getElementById('userAddress').value = user.address;
+        }
+
+        async function deleteUser(user) {
+            if (confirm(`Are you sure you want to delete ${user.name}?`)) {
+                try {
+                    await deleteData(`/api/users/${user.user_id}`);
+                    displayMessage('User deleted successfully');
+                    loadUsers();
+                } catch (error) {
+                    displayMessage('Error deleting user', 'error');
+                }
+            }
+        }
+
+        function resetForm() {
+            document.getElementById('userForm').reset();
+            document.getElementById('userId').value = '';
+        }
+
+        document.getElementById('userForm').addEventListener('submit', saveUser);
+        loadUsers();
+    </script>
+</body>
+</html>

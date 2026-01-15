@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Pharmacies</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <header>
+        <h1>Pharmacy Management System</h1>
+    </header>
+    <nav>
+        <ul>
+            <li><a href="index.html">Home</a></li>
+            <li><a href="companies.html">Companies</a></li>
+            <li><a href="pharmacies.html">Pharmacies</a></li>
+            <li><a href="branches.html">Branches</a></li>
+            <li><a href="drugs.html">Drugs</a></li>
+            <li><a href="users.html">Users</a></li>
+            <li><a href="inventory.html">Inventory</a></li>
+            <li><a href="shifts.html">Shifts</a></li>
+            <li><a href="staff.html">Staff</a></li>
+            <li><a href="works_in.html">Works In</a></li>
+            <li><a href="sales.html">Sales</a></li>
+        </ul>
+    </nav>
+    <main>
+        <h2>Manage Pharmacies</h2>
+        <div id="message"></div>
+        <form id="pharmacyForm">
+            <h3>Add/Edit Pharmacy</h3>
+            <input type="hidden" id="pharmacyId">
+            <div>
+                <label for="pharmacyName">Pharmacy Name:</label>
+                <input type="text" id="pharmacyName" required>
+            </div>
+            <button type="submit">Save Pharmacy</button>
+            <button type="button" onclick="resetForm()">Cancel</button>
+        </form>
+        <h3>Pharmacies List</h3>
+        <div id="pharmaciesTable"></div>
+    </main>
+    <script src="script.js"></script>
+    <script>
+        let pharmacies = [];
+
+        async function loadPharmacies() {
+            try {
+                pharmacies = await fetchData('/api/pharmacies');
+                displayPharmacies();
+            } catch (error) {
+                displayMessage('Error loading pharmacies', 'error');
+            }
+        }
+
+        function displayPharmacies() {
+            const table = createTable(
+                ['Pharmacy ID', 'Pharmacy Name'],
+                pharmacies,
+                [
+                    { label: 'Edit', handler: editPharmacy },
+                    { label: 'Delete', handler: deletePharmacy, class: 'delete' }
+                ]
+            );
+            document.getElementById('pharmaciesTable').innerHTML = '';
+            document.getElementById('pharmaciesTable').appendChild(table);
+        }
+
+        async function savePharmacy(event) {
+            event.preventDefault();
+            const pharmacyData = {
+                pharmacy_name: document.getElementById('pharmacyName').value
+            };
+            const pharmacyId = document.getElementById('pharmacyId').value;
+
+            try {
+                if (pharmacyId) {
+                    await putData(`/api/pharmacies/${pharmacyId}`, pharmacyData);
+                    displayMessage('Pharmacy updated successfully');
+                } else {
+                    await postData('/api/pharmacies', pharmacyData);
+                    displayMessage('Pharmacy added successfully');
+                }
+                resetForm();
+                loadPharmacies();
+            } catch (error) {
+                displayMessage('Error saving pharmacy', 'error');
+            }
+        }
+
+        function editPharmacy(pharmacy) {
+            document.getElementById('pharmacyId').value = pharmacy.pharmacy_id;
+            document.getElementById('pharmacyName').value = pharmacy.pharmacy_name;
+        }
+
+        async function deletePharmacy(pharmacy) {
+            if (confirm(`Are you sure you want to delete ${pharmacy.pharmacy_name}?`)) {
+                try {
+                    await deleteData(`/api/pharmacies/${pharmacy.pharmacy_id}`);
+                    displayMessage('Pharmacy deleted successfully');
+                    loadPharmacies();
+                } catch (error) {
+                    displayMessage('Error deleting pharmacy', 'error');
+                }
+            }
+        }
+
+        function resetForm() {
+            document.getElementById('pharmacyForm').reset();
+            document.getElementById('pharmacyId').value = '';
+        }
+
+        document.getElementById('pharmacyForm').addEventListener('submit', savePharmacy);
+        loadPharmacies();
+    </script>
+</body>
+</html>

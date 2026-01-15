@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Works In</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <header>
+        <h1>Pharmacy Management System</h1>
+    </header>
+    <nav>
+        <ul>
+            <li><a href="index.html">Home</a></li>
+            <li><a href="companies.html">Companies</a></li>
+            <li><a href="pharmacies.html">Pharmacies</a></li>
+            <li><a href="branches.html">Branches</a></li>
+            <li><a href="drugs.html">Drugs</a></li>
+            <li><a href="users.html">Users</a></li>
+            <li><a href="inventory.html">Inventory</a></li>
+            <li><a href="shifts.html">Shifts</a></li>
+            <li><a href="staff.html">Staff</a></li>
+            <li><a href="works_in.html">Works In</a></li>
+            <li><a href="sales.html">Sales</a></li>
+        </ul>
+    </nav>
+    <main>
+        <h2>Manage Works In</h2>
+        <div id="message"></div>
+        <form id="worksInForm">
+            <h3>Add Works In</h3>
+            <div>
+                <label for="worksStaffId">Staff ID:</label>
+                <input type="number" id="worksStaffId" required>
+            </div>
+            <div>
+                <label for="worksShiftId">Shift ID:</label>
+                <input type="number" id="worksShiftId" required>
+            </div>
+            <button type="submit">Add Works In</button>
+        </form>
+        <h3>Works In List</h3>
+        <div id="worksInTable"></div>
+    </main>
+    <script src="script.js"></script>
+    <script>
+        let worksIn = [];
+
+        async function loadWorksIn() {
+            try {
+                worksIn = await fetchData('/api/works_in');
+                displayWorksIn();
+            } catch (error) {
+                displayMessage('Error loading works in', 'error');
+            }
+        }
+
+        function displayWorksIn() {
+            const table = createTable(
+                ['Staff ID', 'Shift ID'],
+                worksIn,
+                [
+                    { label: 'Delete', handler: deleteWorksIn, class: 'delete' }
+                ]
+            );
+            document.getElementById('worksInTable').innerHTML = '';
+            document.getElementById('worksInTable').appendChild(table);
+        }
+
+        async function saveWorksIn(event) {
+            event.preventDefault();
+            const worksInData = {
+                staff_id: document.getElementById('worksStaffId').value,
+                shift_id: document.getElementById('worksShiftId').value
+            };
+
+            try {
+                await postData('/api/works_in', worksInData);
+                displayMessage('Works In added successfully');
+                document.getElementById('worksInForm').reset();
+                loadWorksIn();
+            } catch (error) {
+                displayMessage('Error saving works in', 'error');
+            }
+        }
+
+        async function deleteWorksIn(item) {
+            if (confirm(`Are you sure you want to delete this works in entry?`)) {
+                try {
+                    await deleteData(`/api/works_in/${item.staff_id}/${item.shift_id}`);
+                    displayMessage('Works In deleted successfully');
+                    loadWorksIn();
+                } catch (error) {
+                    displayMessage('Error deleting works in', 'error');
+                }
+            }
+        }
+
+        document.getElementById('worksInForm').addEventListener('submit', saveWorksIn);
+        loadWorksIn();
+    </script>
+</body>
+</html>

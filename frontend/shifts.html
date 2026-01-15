@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Shifts</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <header>
+        <h1>Pharmacy Management System</h1>
+    </header>
+    <nav>
+        <ul>
+            <li><a href="index.html">Home</a></li>
+            <li><a href="companies.html">Companies</a></li>
+            <li><a href="pharmacies.html">Pharmacies</a></li>
+            <li><a href="branches.html">Branches</a></li>
+            <li><a href="drugs.html">Drugs</a></li>
+            <li><a href="users.html">Users</a></li>
+            <li><a href="inventory.html">Inventory</a></li>
+            <li><a href="shifts.html">Shifts</a></li>
+            <li><a href="staff.html">Staff</a></li>
+            <li><a href="works_in.html">Works In</a></li>
+            <li><a href="sales.html">Sales</a></li>
+        </ul>
+    </nav>
+    <main>
+        <h2>Manage Shifts</h2>
+        <div id="message"></div>
+        <form id="shiftForm">
+            <h3>Add/Edit Shift</h3>
+            <input type="hidden" id="shiftId">
+            <div>
+                <label for="shiftName">Shift Name:</label>
+                <input type="text" id="shiftName" required>
+            </div>
+            <div>
+                <label for="startTime">Start Time:</label>
+                <input type="time" id="startTime" required>
+            </div>
+            <div>
+                <label for="endTime">End Time:</label>
+                <input type="time" id="endTime" required>
+            </div>
+            <button type="submit">Save Shift</button>
+            <button type="button" onclick="resetForm()">Cancel</button>
+        </form>
+        <h3>Shifts List</h3>
+        <div id="shiftsTable"></div>
+    </main>
+    <script src="script.js"></script>
+    <script>
+        let shifts = [];
+
+        async function loadShifts() {
+            try {
+                shifts = await fetchData('/api/shifts');
+                displayShifts();
+            } catch (error) {
+                displayMessage('Error loading shifts', 'error');
+            }
+        }
+
+        function displayShifts() {
+            const table = createTable(
+                ['Shift ID', 'Shift Name', 'Start Time', 'End Time'],
+                shifts,
+                [
+                    { label: 'Edit', handler: editShift },
+                    { label: 'Delete', handler: deleteShift, class: 'delete' }
+                ]
+            );
+            document.getElementById('shiftsTable').innerHTML = '';
+            document.getElementById('shiftsTable').appendChild(table);
+        }
+
+        async function saveShift(event) {
+            event.preventDefault();
+            const shiftData = {
+                shift_name: document.getElementById('shiftName').value,
+                start_time: document.getElementById('startTime').value,
+                end_time: document.getElementById('endTime').value
+            };
+            const shiftId = document.getElementById('shiftId').value;
+
+            try {
+                if (shiftId) {
+                    await putData(`/api/shifts/${shiftId}`, shiftData);
+                    displayMessage('Shift updated successfully');
+                } else {
+                    await postData('/api/shifts', shiftData);
+                    displayMessage('Shift added successfully');
+                }
+                resetForm();
+                loadShifts();
+            } catch (error) {
+                displayMessage('Error saving shift', 'error');
+            }
+        }
+
+        function editShift(shift) {
+            document.getElementById('shiftId').value = shift.shift_id;
+            document.getElementById('shiftName').value = shift.shift_name;
+            document.getElementById('startTime').value = shift.start_time;
+            document.getElementById('endTime').value = shift.end_time;
+        }
+
+        async function deleteShift(shift) {
+            if (confirm(`Are you sure you want to delete ${shift.shift_name}?`)) {
+                try {
+                    await deleteData(`/api/shifts/${shift.shift_id}`);
+                    displayMessage('Shift deleted successfully');
+                    loadShifts();
+                } catch (error) {
+                    displayMessage('Error deleting shift', 'error');
+                }
+            }
+        }
+
+        function resetForm() {
+            document.getElementById('shiftForm').reset();
+            document.getElementById('shiftId').value = '';
+        }
+
+        document.getElementById('shiftForm').addEventListener('submit', saveShift);
+        loadShifts();
+    </script>
+</body>
+</html>
